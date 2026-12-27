@@ -86,7 +86,7 @@ func parseProgramArguments(args []string) (programArguments, error) {
 		_, _ = fmt.Fprintf(set.Output(), "\nProxy pattern\n")
 		_, _ = fmt.Fprintf(set.Output(), "  origin, upstream:\t[scheme://]hostname[:port]\n\n")
 
-		_, _ = fmt.Fprintf(set.Output(), "  [scheme://]\n  \tOptional; origin defaults to https; upstream defaults to http.\n")
+		_, _ = fmt.Fprintf(set.Output(), "  [scheme://]\n  \tOptional; :80 implies http, :443 implies https. Otherwise origin defaults to https and upstream to http.\n")
 		_, _ = fmt.Fprintf(set.Output(), "  [:port]\n  \tOptional; defaults to :80 and :443 for HTTP and HTTPS if not specified.\n\n")
 
 		_, _ = fmt.Fprintf(set.Output(), "  examples:\n")

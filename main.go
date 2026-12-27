@@ -54,7 +54,7 @@ func main() {
 
 	for k, v := range proxies {
 		isHttps := v.origin.Scheme == "https"
-		isLocalhost := strings.HasSuffix(v.origin.Host, "localhost")
+		isLocalhost := strings.HasSuffix(v.origin.Hostname(), "localhost")
 
 		if !isHttps {
 			httpProxies[k] = v
@@ -64,7 +64,7 @@ func main() {
 		httpsProxies[k] = v
 
 		if !isLocalhost {
-			autoCertAllowList = append(autoCertAllowList, v.origin.Host)
+			autoCertAllowList = append(autoCertAllowList, v.origin.Hostname())
 		}
 	}
 
