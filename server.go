@@ -83,10 +83,7 @@ func proxyInboundRequest(mutex *sync.RWMutex, proxies map[proxyKey]proxyConfig, 
 		}
 
 		mutex.RLock()
-		settings, ok := proxies[proxyKey{
-			Scheme: scheme,
-			Host:   r.Host,
-		}]
+		settings, ok := proxies[newProxyKey(scheme, r.Host)]
 		mutex.RUnlock()
 
 		if ok {

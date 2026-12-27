@@ -48,6 +48,35 @@ type proxyConfig struct {
 	proxy    *httputil.ReverseProxy
 }
 
+// A standard port implies its scheme only when the user omitted the scheme.
+func parseProxyURL(raw, defaultScheme string) (*url.URL, error) {
+	if strings.Contains(raw, "://") {
+		return url.Parse(raw)
+	}
+	u, err := url.Parse(defaultScheme + "://" + raw)
+	if err != nil {
+		return nil, err
+	}
+	switch u.Port() {
+	case "80":
+		u.Scheme = "http"
+	case "443":
+		u.Scheme = "https"
+	}
+	return u, nil
+}
+
+// Clients may omit the standard port from their Host header.
+func newProxyKey(scheme, host string) proxyKey {
+	switch scheme {
+	case "http":
+		host = strings.TrimSuffix(host, ":80")
+	case "https":
+		host = strings.TrimSuffix(host, ":443")
+	}
+	return proxyKey{Scheme: scheme, Host: host}
+}
+
 // parseProxyDefinition takes a `origin=upstream` proxy definition and returns a proxyConfig or an error.
 func parseProxyDefinition(def string) (proxyConfig, error) {
 	var settings proxyConfig
@@ -58,20 +87,7 @@ func parseProxyDefinition(def string) (proxyConfig, error) {
 		return settings, fmt.Errorf("proxy definition must be of form origin=upstream: %s", def)
 	}
 
-	first := parts[0] // origin
-	last := parts[1]  // upstream
-
-	// if no scheme is specified for the origin, assume https.
-	if !strings.HasPrefix(first, "http") {
-		first = "https://" + first
-	}
-
-	// If no scheme is specified for the upstream, assume http (not S).
-	if !strings.HasPrefix(last, "http") {
-		last = "http://" + last
-	}
-
-	origin, err := url.Parse(first)
+	origin, err := parseProxyURL(parts[0], "https")
 	if err != nil {
 		return settings, fmt.Errorf("could not parse origin: %w", err)
 	}
@@ -82,7 +98,7 @@ func parseProxyDefinition(def string) (proxyConfig, error) {
 		origin.Path = "/"
 	}
 
-	upstream, err := url.Parse(last)
+	upstream, err := parseProxyURL(parts[1], "http")
 	if err != nil {
 		return settings, fmt.Errorf("could not parse upstream: %w", err)
 	}
@@ -103,18 +119,12 @@ func setupProxyConfigs(progArgs programArguments) map[proxyKey]proxyConfig {
 			log.Fatal(fmt.Errorf("failed to parse proxy definitions: %w", err))
 		}
 
-		proxyMap[proxyKey{
-			Scheme: settings.origin.Scheme,
-			Host:   settings.origin.Host,
-		}] = settings
+		proxyMap[newProxyKey(settings.origin.Scheme, settings.origin.Host)] = settings
 	}
 
 	// Verify there are no proxies setup to reference other proxies:
 	for _, v := range proxyMap {
-		if _, ok := proxyMap[proxyKey{
-			Scheme: v.upstream.Scheme,
-			Host:   v.upstream.Host,
-		}]; ok {
+		if _, ok := proxyMap[newProxyKey(v.upstream.Scheme, v.upstream.Host)]; ok {
 			log.Fatalf("proxy definition cannot use upstream which points to another proxy: %v=%v", v.origin, v.upstream)
 		}
 	}

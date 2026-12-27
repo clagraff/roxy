@@ -42,7 +42,7 @@ Proxy pattern
   origin, upstream:     [scheme://]hostname[:port]
 
   [scheme://]
-        Optional; origin defaults to https; upstream defaults to http.
+        Optional; :80 implies http, :443 implies https. Otherwise origin defaults to https and upstream to http.
   [:port]
         Optional; defaults to :80 and :443 for HTTP and HTTPS if not specified.
 
